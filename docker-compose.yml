@@ -1,0 +1,57 @@
+# Full local stack: PostgreSQL, Redis, API, Celery worker and the frontend.
+#   docker compose up --build   ->  http://localhost:8080
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: codeforge
+      POSTGRES_PASSWORD: codeforge
+      POSTGRES_DB: codeforge
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U codeforge"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment: &backend-env
+      CODEFORGE_ENVIRONMENT: development
+      CODEFORGE_DATABASE_URL: postgresql://codeforge:codeforge@postgres:5432/codeforge
+      CODEFORGE_REDIS_URL: redis://redis:6379/0
+      CODEFORGE_SECRET_KEY: ${CODEFORGE_SECRET_KEY:-local-compose-secret-change-me-0123456789}
+      CODEFORGE_FRONTEND_URL: http://localhost:8080
+      CODEFORGE_BACKEND_PUBLIC_URL: http://localhost:8080
+      CODEFORGE_CORS_ORIGINS: '["http://localhost:8080"]'
+      CODEFORGE_GITHUB_CLIENT_ID: ${CODEFORGE_GITHUB_CLIENT_ID:-}
+      CODEFORGE_GITHUB_CLIENT_SECRET: ${CODEFORGE_GITHUB_CLIENT_SECRET:-}
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      retries: 10
+
+  worker:
+    build: ./backend
+    command: celery -A app.workers.celery_app:celery_app worker --loglevel=info --concurrency=2
+    environment: *backend-env
+    depends_on:
+      api: {condition: service_healthy}
+
+  frontend:
+    build: ./frontend
+    ports: ["8080:80"]
+    depends_on:
+      api: {condition: service_healthy}
+
+volumes:
+  pgdata:

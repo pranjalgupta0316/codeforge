@@ -1,0 +1,22 @@
+[project]
+name = "codeforge-backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "BLE"]
+ignore = ["B008", "S101", "B904", "UP042", "E731", "E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "BLE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -m 'not docker'"
+markers = ["docker: runs real test suites in Docker containers (CI job `sandbox`)"]
+filterwarnings = ["ignore::DeprecationWarning"]

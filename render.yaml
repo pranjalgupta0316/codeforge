@@ -1,0 +1,31 @@
+# Render Blueprint for the CodeForge API.
+# The frontend is deployed separately (Vercel) and proxies /api to this service.
+services:
+  - type: web
+    name: codeforge-api
+    runtime: docker
+    rootDir: backend
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: CODEFORGE_ENVIRONMENT
+        value: production
+      - key: CODEFORGE_COOKIE_SECURE
+        value: "true"
+      - key: CODEFORGE_SECRET_KEY
+        generateValue: true
+      - key: CODEFORGE_DATABASE_URL
+        sync: false   # managed PostgreSQL connection string (e.g. Neon)
+      - key: CODEFORGE_FRONTEND_URL
+        sync: false   # https://<frontend host>
+      - key: CODEFORGE_BACKEND_PUBLIC_URL
+        sync: false   # same as FRONTEND_URL when /api is proxied through the frontend host
+      - key: CODEFORGE_CORS_ORIGINS
+        sync: false   # ["https://<frontend host>"]
+      - key: CODEFORGE_GITHUB_CLIENT_ID
+        sync: false
+      - key: CODEFORGE_GITHUB_CLIENT_SECRET
+        sync: false
+      - key: CODEFORGE_REDIS_URL
+        sync: false   # optional; without it jobs run in an in-process thread pool

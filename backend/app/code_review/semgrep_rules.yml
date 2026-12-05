@@ -1,0 +1,37 @@
+# Bundled Semgrep rules (run offline, no registry download). They complement the
+# built-in line rules with data-flow-aware patterns. Only used where `semgrep` is installed.
+rules:
+  - id: flask-sqli-format
+    languages: [python]
+    severity: ERROR
+    message: SQL query built from a formatted string reaches cursor.execute
+    metadata: {category: security, impact: SQL injection, fix: Use bound parameters}
+    patterns:
+      - pattern-either:
+          - pattern: $CUR.execute($Q.format(...), ...)
+          - pattern: $CUR.execute(f"...", ...)
+          - pattern: $CUR.execute("..." % $X, ...)
+  - id: python-open-redirect
+    languages: [python]
+    severity: WARNING
+    message: Redirect target taken directly from request parameters
+    metadata: {category: security, impact: Open redirect / phishing, fix: Validate against an allow-list}
+    pattern-either:
+      - pattern: redirect(request.args.get(...))
+      - pattern: RedirectResponse(request.query_params.get(...))
+  - id: js-react-dangerously-set
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: dangerouslySetInnerHTML with a non-literal value
+    metadata: {category: security, impact: Cross-site scripting, fix: Sanitize or render as text}
+    patterns:
+      - pattern: <$EL dangerouslySetInnerHTML={{__html: $X}} />
+      - pattern-not: <$EL dangerouslySetInnerHTML={{__html: "..."}} />
+  - id: js-path-traversal-fs
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: File system path built from request input
+    metadata: {category: security, impact: Path traversal, fix: Resolve and verify the path stays inside an allowed directory}
+    pattern-either:
+      - pattern: fs.readFile($REQ.params.$X, ...)
+      - pattern: fs.readFileSync($REQ.query.$X, ...)
